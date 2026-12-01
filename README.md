@@ -1,6 +1,6 @@
 # Painel ENADE · Recorte R05 (História e Pedagogia)
 
-Sistema web desenvolvido em **PHP puro + PDO + PostgreSQL** para visualização de indicadores do ENADE (Recorte R05 — Licenciaturas em História e Pedagogia, edições de 2015 a 2025) e gerenciamento completo (**CRUD com upload de evidências**) de Ações de Acompanhamento Pedagógico.
+Sistema web desenvolvido em **PHP puro + PDO + PostgreSQL** (API JSON) com interface em **React (Vite)** para visualização de indicadores do ENADE (Recorte R05 — Licenciaturas em História e Pedagogia, edições de 2015 a 2025) e gerenciamento completo (**CRUD com upload de evidências**) de Ações de Acompanhamento Pedagógico.
 
 ---
 
@@ -16,15 +16,15 @@ Sistema web desenvolvido em **PHP puro + PDO + PostgreSQL** para visualização 
 
 ## Arquitetura do Projeto
 
-O projeto organiza o código em camadas bem definidas dentro de `app/`, separando **acesso a dados (`Models/`)**, **regras de negócio (`Services/`)**, **controle de fluxo (`Thin Controllers`)** e **apresentação (`views/`)**:
+O projeto é dividido em duas partes: um **backend em PHP puro** (`app/`), que funciona como uma **API JSON**, e um **frontend em React** (`frontend/`), que consome essa API. Detalhes e diagrama de fluxo em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 
 ```text
 DW_Grupo06_PainelENADE/
 ├── README.md                           # Documentação geral e guia de instalação
-├── app/
+├── app/                                # BACKEND: API JSON em PHP puro + PDO
 │   ├── config.php                      # Conexão PDO com PostgreSQL (Singleton via static $pdo)
 │   ├── config.local.php                # (Ignorado no Git) Senha local do PostgreSQL de cada integrante
-│   ├── auth.php                        # Middleware de sessão, login/logout, flash messages e escape XSS
+│   ├── auth.php                        # Sessão, CORS, helpers de resposta JSON e autenticação
 │   │
 │   ├── Models/                         # Isola todos os SELECT / INSERT / UPDATE / DELETE (PDO)
 │   │   ├── AcaoRepository.php          # CRUD na tabela acao e consultas na view vw_acao
@@ -34,43 +34,35 @@ DW_Grupo06_PainelENADE/
 │   │   ├── UploadEvidenciaService.php  # Valida PDF/PNG/JPG, limite de 2 MB e MIME real
 │   │   └── PainelEstatisticasService.php # Calcula cards, barras comparativas, série histórica e síntese
 │   │
-│   ├── login.php                       # Thin Controller: processa login e carrega views/login.view.php
-│   ├── logout.php                      # Thin Controller: destrói sessão e redireciona ao login
-│   ├── painel.php                      # Thin Controller: aciona PainelEstatisticasService e carrega a View
+│   ├── login.php                       # GET: verifica sessão · POST: autentica
+│   ├── logout.php                      # POST: encerra a sessão
+│   ├── painel.php                      # GET: dados consolidados do painel
 │   │
 │   ├── acoes/                          # Thin Controllers do CRUD de Ações de Acompanhamento
-│   │   ├── listar.php                  # Filtra ações por oferta/situação e carrega lista.view.php
-│   │   ├── criar.php                   # Recebe $_POST/$_FILES -> UploadService -> AcaoRepository
-│   │   ├── editar.php                  # Atualiza dados/anexo e reaproveita form.view.php
-│   │   ├── visualizar.php              # Exibe detalhes completos da ação e preview do anexo
-│   │   └── excluir.php                 # Remove anexo físico de uploads/ e exclui registro no banco
+│   │   ├── listar.php                  # GET: lista ações + resumo por situação + ofertas
+│   │   ├── criar.php                   # POST (FormData): UploadService -> AcaoRepository
+│   │   ├── editar.php                  # POST (FormData): atualiza dados e substitui/remove anexo
+│   │   ├── visualizar.php              # GET: detalhes de uma ação e URL do anexo
+│   │   └── excluir.php                 # POST/DELETE: remove o anexo físico e o registro
 │   │
-│   ├── views/                          # HTML puro desacoplado de consultas SQL
-│   │   ├── login.view.php              # Tela de autenticação
-│   │   ├── painel.view.php             # Dashboard com cards, barras, histórico 2015–2025 e síntese
-│   │   └── acoes/
-│   │       ├── form.view.php           # Formulário único reaproveitado no criar.php e editar.php
-│   │       ├── lista.view.php          # Listagem com filtros e resumo por situação
-│   │       └── visualizar.view.php     # Página de detalhes e visualização de evidência
-│   │
-│   ├── includes/
-│   │   ├── header.php                  # Cabeçalho HTML5, barra de navegação e alertas flash
-│   │   └── footer.php                  # Rodapé institucional e inclusão do JS
-│   │
-│   ├── uploads/
-│   │   └── .htaccess                   # Bloqueia listagem e execução de scripts maliciosos no upload
-│   │
-│   └── assets/
-│       ├── css/style.css               # Estilização responsiva do painel, barras, badges e tabelas
-│       └── js/validacao.js             # Validação client-side (2 MB, PDF/PNG/JPG e confirmação)
+│   └── uploads/
+│       └── .htaccess                   # Bloqueia listagem e execução de scripts no upload
+│
+├── frontend/                           # FRONTEND: React (Vite)
+│   ├── .env.example                    # Modelo para configurar VITE_API_URL
+│   └── src/
+│       ├── App.jsx                     # Controle de telas e sessão
+│       ├── services/api.js             # Cliente HTTP (fetch) que conversa com app/
+│       ├── components/                 # Header, Footer e AcaoForm (formulário reaproveitado)
+│       ├── pages/                      # LoginPage, PainelPage e acoes/ (lista, criar, editar, visualizar)
+│       └── styles/global.css
 │
 ├── banco/
 │   ├── estrutura.sql                   # Script DDL (tabelas, constraints, índices e 5 views)
 │   └── dados_iniciais.sql              # Carga do Recorte R05 (3 ofertas, 33 resultados e usuário admin)
 │
 └── docs/
-    ├── ARQUITETURA.md                  # Documentação técnica detalhada das camadas e fluxos
-    └── MANUAL_DO_SISTEMA.md            # Guia de telas, rotas, parâmetros e contratos das views
+    └── ARQUITETURA.md                  # Documentação técnica detalhada das camadas e fluxos
 ```
 
 ---
@@ -80,35 +72,38 @@ DW_Grupo06_PainelENADE/
 | Padrão / Princípio | Onde é aplicado | Benefício no projeto |
 |---|---|---|
 | **Singleton (Procedural)** | `conectar()` em `app/config.php` | Usa `static $pdo = null` para garantir uma única conexão PDO aberta por requisição HTTP. |
-| **Repository Pattern** | `app/Models/AcaoRepository.php` e `IndicadorEnadeRepository.php` | Centraliza todas as queries SQL (`PDO::prepare` / `PDO::query`). Nenhum controller ou view executa SQL diretamente. |
+| **Repository Pattern** | `app/Models/AcaoRepository.php` e `IndicadorEnadeRepository.php` | Centraliza todas as queries SQL (`PDO::prepare` / `PDO::query`). Nenhum controller executa SQL diretamente. |
 | **Service Layer & SRP** | `app/Services/UploadEvidenciaService.php` e `PainelEstatisticasService.php` | Cada classe tem uma única responsabilidade de negócio: validar/armazenar evidências ou consolidar indicadores do painel. |
-| **Thin Controllers** | `app/painel.php`, `app/login.php` e `app/acoes/*.php` | Arquivos enxutos que apenas leem `$_GET`/`$_POST`/`$_FILES`, chamam Services/Models e incluem a View. |
-| **Template View & Reuso** | `app/views/` (especialmente `form.view.php`) | O HTML fica separado da lógica de banco, e o mesmo formulário atende tanto ao cadastro (`criar.php`) quanto à edição (`editar.php`). |
+| **Thin Controllers** | `app/painel.php`, `app/login.php` e `app/acoes/*.php` | Arquivos enxutos que apenas leem `$_GET`/`$_POST`/`$_FILES`, chamam Services/Models e devolvem JSON. |
+| **Componentes reaproveitáveis** | `frontend/src/components/AcaoForm.jsx` | O mesmo formulário atende tanto ao cadastro (`CriarAcaoPage`) quanto à edição (`EditarAcaoPage`). |
 
 ---
 
 ## Mapa de Rotas e Funcionalidades
 
-| URL (relativa a `app/`) | Arquivo Controller | View Renderizada | Descrição |
+Endpoints da API (URLs relativas a `app/`). Todos devolvem JSON e, exceto `login.php`, exigem sessão ativa (senão respondem HTTP 401).
+
+| Endpoint | Método | Tela React que usa | Descrição |
 |---|---|---|---|
-| `/login.php` | `app/login.php` | `views/login.view.php` | Autentica usuário via `password_verify()` e inicia sessão. |
-| `/logout.php` | `app/logout.php` | *(Redirecionamento)* | Limpa sessão e cookies e redireciona para `login.php`. |
-| `/painel.php` | `app/painel.php` | `views/painel.view.php` | Exibe cards, barras FG × CE, síntese, histórico 2015–2025 e resumo de ações da oferta. Aceita `?id_oferta=X&ano=Y`. |
-| `/acoes/listar.php` | `app/acoes/listar.php` | `views/acoes/lista.view.php` | Lista ações de acompanhamento com filtro por oferta (`?id_oferta=X`) e situação (`?situacao=Planejada`). |
-| `/acoes/criar.php` | `app/acoes/criar.php` | `views/acoes/form.view.php` | Cadastra nova ação vinculada a uma oferta, com anexo opcional (`PDF/PNG/JPG` até 2 MB). |
-| `/acoes/editar.php?id=X` | `app/acoes/editar.php` | `views/acoes/form.view.php` | Edita dados da ação, permite substituir ou remover o anexo existente. |
-| `/acoes/visualizar.php?id=X` | `app/acoes/visualizar.php` | `views/acoes/visualizar.view.php` | Mostra detalhes completos da ação e exibe/baixa o anexo comprobatório. |
-| `/acoes/excluir.php` | `app/acoes/excluir.php` | *(Redirecionamento)* | Remove o arquivo físico de `app/uploads/` e apaga o registro no banco. |
+| `login.php` | GET / POST | `App.jsx` / `LoginPage` | GET informa se há sessão ativa; POST autentica via `password_verify()` e inicia a sessão. |
+| `logout.php` | POST | `Header` (botão Sair) | Limpa a sessão e o cookie. |
+| `painel.php` | GET | `PainelPage` | Cobertura, cards, barras FG × CE, síntese, histórico 2015–2025 e resumo de ações da oferta. Aceita `?id_oferta=X&ano=Y`. |
+| `acoes/listar.php` | GET | `ListaAcoesPage`, `AcaoForm` | Lista ações, resumo por situação e ofertas. Aceita `?id_oferta=X` e `?situacao=Planejada`. |
+| `acoes/criar.php` | POST | `CriarAcaoPage` | Cadastra nova ação vinculada a uma oferta, com anexo opcional (`PDF/PNG/JPG` até 2 MB). |
+| `acoes/editar.php?id=X` | POST | `EditarAcaoPage` | Edita dados da ação e permite substituir ou remover (`remover_anexo=1`) o anexo. |
+| `acoes/visualizar.php?id=X` | GET | `VisualizarAcaoPage` | Detalhes completos da ação e URL do anexo comprobatório. |
+| `acoes/excluir.php` | POST / DELETE | `ListaAcoesPage` | Remove o arquivo físico de `app/uploads/` e apaga o registro no banco. |
 
 ---
 
 ## Regras de Segurança e Validação
 
 1. **Prevenção contra SQL Injection:** Todas as consultas parametrizadas nos repositórios utilizam `PDO::prepare()` com *named placeholders* (`:id_oferta`, `:ano`, `:login`, etc.).
-2. **Prevenção contra XSS (Cross-Site Scripting):** Toda saída dinâmica nas views passa pelo helper `e()` (`htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`).
-3. **Autenticação Segura:** Senhas armazenadas com hash `bcrypt` (`password_hash` / `password_verify`) e regeneração de ID de sessão (`session_regenerate_id(true)`) no login para evitar *Session Fixation*.
-4. **Upload Seguro de Evidências (`UploadEvidenciaService` + `.htaccess`):**
-   - Limite estrito de **2 MB** (`2 * 1024 * 1024` bytes).
+2. **Prevenção contra XSS (Cross-Site Scripting):** A API devolve apenas JSON e o React escapa automaticamente todo texto renderizado em JSX.
+3. **Autenticação Segura:** Senhas armazenadas com hash `bcrypt` (`password_hash` / `password_verify`) e regeneração de ID de sessão (`session_regenerate_id(true)`) no login para evitar *Session Fixation*. O cookie de sessão é `HttpOnly` e `SameSite=Lax`.
+4. **CORS restrito:** a API só libera acesso com cookies para origens locais (`localhost` / `127.0.0.1`, qualquer porta), impedindo que outros sites usem a sessão do usuário.
+5. **Upload Seguro de Evidências (`UploadEvidenciaService` + `.htaccess`):**
+   - Limite estrito de **2 MB** (`2 * 1024 * 1024` bytes), conferido também no formulário React.
    - Dupla verificação de tipo: extensão (`.pdf`, `.png`, `.jpg`, `.jpeg`) + inspeção do **MIME type real** via `finfo_file()` (`application/pdf`, `image/png`, `image/jpeg`).
    - Renomeação automática (`evidencia_YYYYmmdd_HHMMSS_random.ext`) para impedir *Path Traversal* e sobrescrita de arquivos.
    - Arquivo `app/uploads/.htaccess` desabilita a execução de scripts (`.php`, `.phtml`, `.sh`, `.py`, etc.) e bloqueia listagem de diretório (`Options -Indexes`).
@@ -149,7 +144,7 @@ Para que todos os integrantes (e o professor) rodem o projeto do mesmo jeito, o 
 ### Instalação e configuração (passo a passo)
 
 1. **Instalar o XAMPP** (Apache e PHP). Apenas o **Apache** é necessário; o MySQL do XAMPP não é usado.
-2. **Colocar o projeto em `htdocs`:** copiar a pasta `DW_Grupo06_PainelENADE` para `C:\xampp\htdocs\`. No *XAMPP Control Panel*, iniciar o **Apache**. A aplicação fica em `http://localhost/DW_Grupo06_PainelENADE/app/login.php`.
+2. **Colocar o projeto em `htdocs`:** copiar a pasta `DW_Grupo06_PainelENADE` para `C:\xampp\htdocs\`. No *XAMPP Control Panel*, iniciar o **Apache**. A API fica em `http://localhost/DW_Grupo06_PainelENADE/app/` (ex.: `.../app/login.php` responde em JSON). A interface é aberta pelo React (passo 9).
 3. **Instalar o PostgreSQL** (o instalador do Windows já inclui o pgAdmin 4). Quando o instalador pedir a senha do superusuário `postgres`, definir a sua senha no formato padronizado (ex.: `erick_senha_banco`).
 4. **Habilitar o driver no PHP:** em `C:\xampp\php\php.ini`, remover o `;` das linhas abaixo e **reiniciar o Apache**:
    ```
@@ -176,6 +171,13 @@ Para que todos os integrantes (e o professor) rodem o projeto do mesmo jeito, o 
    SELECT * FROM vw_cobertura;
    ```
    Resultado esperado: 1 recorte (R05), 3 ofertas, 33 resultados (3 oficiais e 30 simulados), anos de 2015 a 2025.
+9. **Rodar o frontend React** (requer [Node.js](https://nodejs.org/) 18 ou superior):
+   ```
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   Abrir `http://localhost:5173` e entrar com o usuário de demonstração. Se a pasta no `htdocs` tiver **outro nome** (ou se usar `php -S`), copie `frontend/.env.example` para `frontend/.env.local` e ajuste `VITE_API_URL`; depois reinicie o `npm run dev`.
 
 **Usuário de demonstração:** login `admin`, senha `admin123` (armazenada como hash; ver "Autenticação").
 
@@ -267,6 +269,8 @@ Para gerar o hash de uma nova senha: `echo password_hash('nova_senha', PASSWORD_
 
 | Mensagem | Causa provável |
 |---|---|
+| `Não foi possível conectar ao servidor` (na tela do React) | Apache parado, ou `VITE_API_URL` não aponta para a pasta `app/` do projeto (ver passo 9) |
+| `Erro interno ...` (na tela do React) | Falha no PHP ou no banco; a mensagem técnica fica no log de erros do Apache (`C:\xampp\apache\logs\error.log`) |
 | `could not find driver` | `pdo_pgsql` não habilitado no `php.ini` correto, ou o Apache não foi reiniciado |
 | `autenticação do tipo senha falhou` | A senha do `config.local.php` é diferente da senha do usuário `postgres` (ou o arquivo tem o nome errado). Ver o comando `ALTER USER` acima |
 | `banco de dados "dw_projeto_enade" não existe` | O banco não foi criado no pgAdmin (passo 3) |
