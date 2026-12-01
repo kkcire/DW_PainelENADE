@@ -6,7 +6,7 @@
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL ||
-  'http://localhost/DW_PainelENADE-main/app';
+  'http://localhost/DW_Grupo06_PainelENADE/app';
 
 /**
  * Função auxiliar para comunicação com a API.
