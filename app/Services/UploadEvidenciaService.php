@@ -98,12 +98,17 @@ class UploadEvidenciaService
 
         // 5. Higieniza o nome original (remove diretórios caso o navegador envie caminho completo)
         $nomeOriginal = basename($nomeOriginalBruto);
-        if (strlen($nomeOriginal) > 255) {
-            $nomeOriginal = substr($nomeOriginal, 0, 255);
-        }
 
-        // Extrai a extensão em minúsculas (ex.: "Relatorio.PDF" -> "pdf")
+        // Extrai a extensão em minúsculas (ex.: "Relatorio.PDF" -> "pdf").
+        // Precisa vir ANTES do corte abaixo: cortar um nome longo pode remover o ".pdf" do final.
         $extensao = strtolower(pathinfo($nomeOriginal, PATHINFO_EXTENSION));
+
+        if (strlen($nomeOriginal) > 255) {
+            // mb_strcut corta por bytes sem partir caracteres acentuados (substr geraria UTF-8 inválido)
+            $nomeOriginal = function_exists('mb_strcut')
+                ? mb_strcut($nomeOriginal, 0, 255, 'UTF-8')
+                : substr($nomeOriginal, 0, 255);
+        }
 
         // 6. Inspeção do MIME type REAL lendo os bytes (magic bytes) do arquivo temporário
         $mimeReal = $this->detectarMimeReal($caminhoTemporario);

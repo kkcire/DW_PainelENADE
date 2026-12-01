@@ -36,8 +36,16 @@ if ($login === '' || $senha === '') {
     ], 400);
 }
 
-$pdo     = conectar();
-$usuario = autenticarUsuario($pdo, $login, $senha);
+try {
+    $pdo     = conectar();
+    $usuario = autenticarUsuario($pdo, $login, $senha);
+} catch (Throwable $e) {
+    error_log('Erro em login.php: ' . $e->getMessage());
+    responderJson([
+        'sucesso' => false,
+        'erro'    => 'Erro interno ao validar o login. Verifique a conexão com o banco de dados.',
+    ], 500);
+}
 
 if ($usuario === null) {
     responderJson([
