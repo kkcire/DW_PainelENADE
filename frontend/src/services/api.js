@@ -1,7 +1,11 @@
-
 /**
  * services/api.js
  * Centraliza as chamadas HTTP para o backend PHP.
+ *
+ * No XAMPP (Windows), a URL padrão costuma ser:
+ *   http://localhost/DW_Grupo06_PainelENADE/app
+ * No servidor embutido do PHP (php -S localhost:8000 -t app):
+ *   http://localhost:8000
  */
 
 export const API_BASE_URL =
