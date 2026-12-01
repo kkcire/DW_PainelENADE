@@ -1,4 +1,4 @@
--- Gerado por gerar_dados_iniciais.py a partir de /mnt/project/R05_enade_2015_2025.csv
+-- Carga inicial gerada a partir do arquivo R05_enade_2015_2025.csv (base didática fornecida pelo professor).
 -- Base didática híbrida: a coluna origem_dado distingue OFICIAL_INEP de SIMULADO_DIDATICO.
 -- Registros SIMULADO_DIDATICO NÃO são resultados reais do ENADE.
 

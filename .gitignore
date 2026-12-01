@@ -1,10 +1,15 @@
 # Segredos locais
 app/config.local.php
+frontend/.env.local
 
 # Frontend (Node / Vite)
 node_modules/
 frontend/node_modules/
 frontend/dist/
+
+# Uploads de evidências gerados pelo sistema (evidencia_AAAAmmdd_HHMMSS_xxxx.ext).
+# Um anexo de exemplo para o dados_iniciais.sql pode usar outro nome e ser versionado.
+app/uploads/evidencia_*
 
 # Editor e sistema
 .vscode/
@@ -12,7 +17,3 @@ frontend/dist/
 .vs/
 Thumbs.db
 desktop.ini
-
-# Dependências e build do frontend
-frontend/node_modules/
-frontend/dist/

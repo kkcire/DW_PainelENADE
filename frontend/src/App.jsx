@@ -1,6 +1,8 @@
 
 import { useEffect, useState } from 'react';
 
+import Header from './components/Header';
+import Footer from './components/Footer';
 import LoginPage from './pages/LoginPage';
 import PainelPage from './pages/PainelPage';
 import ListaAcoesPage from './pages/acoes/ListaAcoesPage';
@@ -13,6 +15,7 @@ import { fazerLogout, verificarSessao } from './services/api';
 export default function App() {
   const [usuario, setUsuario] = useState(null);
   const [verificando, setVerificando] = useState(true);
+  const [avisoLogin, setAvisoLogin] = useState('');
 
   const [pagina, setPagina] = useState('painel');
   const [acaoSelecionada, setAcaoSelecionada] = useState(null);
@@ -48,22 +51,38 @@ export default function App() {
       setPagina('visualizar-acao');
     }
 
+    // Disparado pelo services/api.js quando o backend responde 401 (sessão expirada)
+    function sessaoExpirada() {
+      setUsuario(null);
+      setPagina('painel');
+      setAcaoSelecionada(null);
+      setAvisoLogin('Sua sessão expirou. Entre novamente para continuar.');
+    }
+
     window.addEventListener('nova-acao', abrirCadastro);
     window.addEventListener('editar-acao', abrirEdicao);
     window.addEventListener('visualizar-acao', abrirVisualizacao);
+    window.addEventListener('sessao-expirada', sessaoExpirada);
 
     return () => {
       window.removeEventListener('nova-acao', abrirCadastro);
       window.removeEventListener('editar-acao', abrirEdicao);
       window.removeEventListener('visualizar-acao', abrirVisualizacao);
+      window.removeEventListener('sessao-expirada', sessaoExpirada);
     };
   }, []);
 
   async function handleLogout() {
-    await fazerLogout();
-    setUsuario(null);
-    setPagina('painel');
-    setAcaoSelecionada(null);
+    try {
+      await fazerLogout();
+    } catch {
+      // Mesmo se a requisição falhar, a tela volta para o login
+    } finally {
+      setUsuario(null);
+      setPagina('painel');
+      setAcaoSelecionada(null);
+      setAvisoLogin('');
+    }
   }
 
   function voltarParaLista() {
@@ -81,48 +100,29 @@ export default function App() {
   }
 
   if (!usuario) {
-    return <LoginPage aoLogar={(usr) => setUsuario(usr)} />;
+    return (
+      <LoginPage
+        aviso={avisoLogin}
+        aoLogar={(usr) => {
+          setAvisoLogin('');
+          setUsuario(usr);
+        }}
+      />
+    );
   }
-
-  const paginasDeAcao = [
-    'acoes',
-    'criar-acao',
-    'editar-acao',
-    'visualizar-acao',
-  ];
 
   return (
     <div className="container">
-      <header className="topo">
-        <strong>Painel ENADE · Recorte R05</strong>
-
-        <div>
-          <span>Olá, {usuario.nome}</span>
-          <button onClick={handleLogout} className="btn-secundario">
-            Sair
-          </button>
-        </div>
-      </header>
-
-      <nav className="navegacao">
-        <button
-          className={pagina === 'painel' ? 'nav-ativo' : ''}
-          onClick={() => setPagina('painel')}
-        >
-          Painel
-        </button>
-
-        <button
-          className={paginasDeAcao.includes(pagina) ? 'nav-ativo' : ''}
-          onClick={() => setPagina('acoes')}
-        >
-          Gerenciar ações
-        </button>
-      </nav>
+      <Header
+        usuario={usuario}
+        pagina={pagina}
+        aoNavegar={setPagina}
+        aoSair={handleLogout}
+      />
 
       <main>
         {pagina === 'painel' && (
-          <PainelPage usuario={usuario} />
+          <PainelPage />
         )}
 
         {pagina === 'acoes' && (
@@ -155,6 +155,8 @@ export default function App() {
           />
         )}
       </main>
+
+      <Footer />
     </div>
   );
 }

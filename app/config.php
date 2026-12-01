@@ -47,8 +47,14 @@ function conectar(): PDO
         );
     } catch (PDOException $e) {
         error_log('Falha na conexão: ' . $e->getMessage());
-        die('Não foi possível conectar ao banco de dados. '
-          . 'Verifique as configurações em app/config.php e o README.');
+        // Lança exceção em vez de die(): os endpoints capturam e respondem JSON com HTTP 500.
+        // Um die() aqui devolveria texto puro com HTTP 200, que o React não consegue interpretar.
+        throw new RuntimeException(
+            'Não foi possível conectar ao banco de dados. '
+            . 'Verifique as configurações em app/config.php e o README.',
+            0,
+            $e
+        );
     }
 
     return $pdo;
