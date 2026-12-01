@@ -1,5 +1,10 @@
 
 import { useEffect, useState } from 'react';
+import { listarOfertas, urlAnexo } from '../services/api';
+
+// Mesmas regras do UploadEvidenciaService.php (o backend valida de novo)
+const TAMANHO_MAXIMO_ANEXO = 2 * 1024 * 1024;
+const EXTENSOES_PERMITIDAS = ['pdf', 'png', 'jpg', 'jpeg'];
 
 export default function AcaoForm({
   acao = null,
@@ -18,17 +23,39 @@ export default function AcaoForm({
   });
 
   const [anexo, setAnexo] = useState(null);
+  const [removerAnexo, setRemoverAnexo] = useState(false);
+  const [erroLocal, setErroLocal] = useState('');
+
+  const [ofertas, setOfertas] = useState([]);
+  const [erroOfertas, setErroOfertas] = useState('');
+
+  useEffect(() => {
+    let ativo = true;
+
+    listarOfertas()
+      .then((lista) => {
+        if (ativo) setOfertas(lista);
+      })
+      .catch((erroApi) => {
+        if (ativo) setErroOfertas(erroApi.message);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (acao) {
       setFormulario({
-        id_oferta: acao.id_oferta ?? '',
+        id_oferta: acao.id_oferta ? String(acao.id_oferta) : '',
         titulo: acao.titulo ?? '',
         descricao: acao.descricao ?? '',
         responsavel: acao.responsavel ?? '',
         prazo: acao.prazo ? String(acao.prazo).slice(0, 10) : '',
         situacao: acao.situacao ?? 'Planejada'
       });
+      setRemoverAnexo(false);
     }
   }, [acao]);
 
@@ -39,6 +66,34 @@ export default function AcaoForm({
       ...anterior,
       [name]: value
     }));
+  }
+
+  function selecionarAnexo(evento) {
+    const arquivo = evento.target.files[0] ?? null;
+    setErroLocal('');
+
+    if (!arquivo) {
+      setAnexo(null);
+      return;
+    }
+
+    const extensao = arquivo.name.split('.').pop().toLowerCase();
+
+    if (!EXTENSOES_PERMITIDAS.includes(extensao)) {
+      setErroLocal('Formato de arquivo não permitido. Envie apenas PDF, PNG ou JPG/JPEG.');
+      evento.target.value = '';
+      setAnexo(null);
+      return;
+    }
+
+    if (arquivo.size > TAMANHO_MAXIMO_ANEXO) {
+      setErroLocal('O arquivo ultrapassa o limite máximo permitido de 2 MB.');
+      evento.target.value = '';
+      setAnexo(null);
+      return;
+    }
+
+    setAnexo(arquivo);
   }
 
   function enviarFormulario(evento) {
@@ -52,14 +107,18 @@ export default function AcaoForm({
 
     if (anexo) {
       dados.append('anexo', anexo);
+    } else if (removerAnexo) {
+      dados.append('remover_anexo', '1');
     }
 
     aoSalvar(dados);
   }
 
+  const mensagemErro = erroLocal || erro;
+
   return (
     <form className="form-padrao acao-form" onSubmit={enviarFormulario}>
-      {erro && <div className="alerta-erro">{erro}</div>}
+      {mensagemErro && <div className="alerta-erro">{mensagemErro}</div>}
 
       <div className="campo">
         <label htmlFor="titulo">Título da ação</label>
@@ -75,17 +134,22 @@ export default function AcaoForm({
       </div>
 
       <div className="campo">
-        <label htmlFor="id_oferta">ID da oferta</label>
-        <input
+        <label htmlFor="id_oferta">Oferta</label>
+        <select
           id="id_oferta"
           name="id_oferta"
-          type="number"
-          min="1"
           value={formulario.id_oferta}
           onChange={atualizarCampo}
           required
-          placeholder="Informe o ID da oferta"
-        />
+        >
+          <option value="">Selecione a oferta</option>
+          {ofertas.map((oferta) => (
+            <option key={oferta.id_oferta} value={String(oferta.id_oferta)}>
+              {oferta.rotulo}
+            </option>
+          ))}
+        </select>
+        {erroOfertas && <small className="campo-dica">{erroOfertas}</small>}
       </div>
 
       <div className="campo">
@@ -95,6 +159,7 @@ export default function AcaoForm({
           name="descricao"
           value={formulario.descricao}
           onChange={atualizarCampo}
+          required
           rows="4"
           placeholder="Descreva os objetivos e atividades da ação"
         />
@@ -107,6 +172,8 @@ export default function AcaoForm({
           name="responsavel"
           value={formulario.responsavel}
           onChange={atualizarCampo}
+          required
+          maxLength={100}
           placeholder="Nome do responsável"
         />
       </div>
@@ -119,6 +186,7 @@ export default function AcaoForm({
           type="date"
           value={formulario.prazo}
           onChange={atualizarCampo}
+          required
         />
       </div>
 
@@ -137,12 +205,38 @@ export default function AcaoForm({
       </div>
 
       <div className="campo">
-        <label htmlFor="anexo">Anexo (opcional)</label>
+        <label htmlFor="anexo">
+          {acao?.tem_anexo ? 'Substituir anexo (opcional)' : 'Anexo (opcional)'}
+        </label>
+
+        {acao?.tem_anexo && (
+          <div className="anexo-atual">
+            Anexo atual:{' '}
+            <a href={urlAnexo(acao.anexo_url)} target="_blank" rel="noreferrer">
+              {acao.anexo_nome_original || 'Abrir anexo'}
+            </a>
+          </div>
+        )}
+
         <input
           id="anexo"
           type="file"
-          onChange={(evento) => setAnexo(evento.target.files[0] ?? null)}
+          accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+          onChange={selecionarAnexo}
         />
+        <small className="campo-dica">PDF, PNG ou JPG com até 2 MB.</small>
+
+        {acao?.tem_anexo && (
+          <label className="campo-checkbox">
+            <input
+              type="checkbox"
+              checked={removerAnexo && !anexo}
+              disabled={Boolean(anexo)}
+              onChange={(evento) => setRemoverAnexo(evento.target.checked)}
+            />
+            Remover anexo atual
+          </label>
+        )}
       </div>
 
       <div className="acoes-form-botoes">

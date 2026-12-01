@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import { visualizarAcao } from '../../services/api';
+import { urlAnexo, visualizarAcao } from '../../services/api';
 
 export default function VisualizarAcaoPage({ id, aoVoltar, aoEditar }) {
   const [acao, setAcao] = useState(null);
@@ -75,7 +75,7 @@ export default function VisualizarAcaoPage({ id, aoVoltar, aoEditar }) {
         <div className="detalhe-item">
           <span>Oferta</span>
           <strong>
-            {acao.curso || acao.nome_curso || acao.id_oferta || 'Não informada'}
+            {acao.oferta_rotulo || 'Não informada'}
           </strong>
         </div>
 
@@ -103,7 +103,7 @@ export default function VisualizarAcaoPage({ id, aoVoltar, aoEditar }) {
 
           {acao.anexo_url ? (
             <a
-              href={acao.anexo_url}
+              href={urlAnexo(acao.anexo_url)}
               target="_blank"
               rel="noreferrer"
             >

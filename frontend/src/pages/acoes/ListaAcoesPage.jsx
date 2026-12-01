@@ -7,7 +7,9 @@ import {
 
 export default function ListaAcoesPage() {
   const [acoes, setAcoes] = useState([]);
+  const [ofertas, setOfertas] = useState([]);
   const [busca, setBusca] = useState('');
+  const [idOferta, setIdOferta] = useState('');
   const [situacao, setSituacao] = useState('Todas');
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
@@ -20,6 +22,7 @@ export default function ListaAcoesPage() {
       const dados = await listarAcoes();
 
       setAcoes(dados.acoes ?? []);
+      setOfertas(dados.ofertas ?? []);
     } catch (erroApi) {
       setErro(erroApi.message);
     } finally {
@@ -39,6 +42,7 @@ export default function ListaAcoesPage() {
     if (!confirmar) return;
 
     try {
+      setErro('');
       await excluirAcao(id);
 
       setAcoes((anteriores) =>
@@ -55,12 +59,15 @@ export default function ListaAcoesPage() {
         .toLowerCase()
         .includes(busca.toLowerCase());
 
+      const correspondeOferta =
+        idOferta === '' || String(acao.id_oferta) === idOferta;
+
       const correspondeSituacao =
         situacao === 'Todas' || acao.situacao === situacao;
 
-      return correspondeBusca && correspondeSituacao;
+      return correspondeBusca && correspondeOferta && correspondeSituacao;
     });
-  }, [acoes, busca, situacao]);
+  }, [acoes, busca, idOferta, situacao]);
 
   return (
     <section className="acoes-pagina">
@@ -91,6 +98,22 @@ export default function ListaAcoesPage() {
         </div>
 
         <div className="campo">
+          <label htmlFor="filtro-oferta-acao">Oferta</label>
+          <select
+            id="filtro-oferta-acao"
+            value={idOferta}
+            onChange={(evento) => setIdOferta(evento.target.value)}
+          >
+            <option value="">Todas</option>
+            {ofertas.map((oferta) => (
+              <option key={oferta.id_oferta} value={String(oferta.id_oferta)}>
+                {oferta.rotulo}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="campo">
           <label htmlFor="filtro-situacao">Situação</label>
           <select
             id="filtro-situacao"
@@ -115,6 +138,7 @@ export default function ListaAcoesPage() {
             <thead>
               <tr>
                 <th>Ação</th>
+                <th>Oferta</th>
                 <th>Responsável</th>
                 <th>Prazo</th>
                 <th>Situação</th>
@@ -125,7 +149,7 @@ export default function ListaAcoesPage() {
             <tbody>
               {acoesFiltradas.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="sem-acoes">
+                  <td colSpan="6" className="sem-acoes">
                     Nenhuma ação encontrada.
                   </td>
                 </tr>
@@ -133,6 +157,7 @@ export default function ListaAcoesPage() {
                 acoesFiltradas.map((acao) => (
                   <tr key={acao.id_acao}>
                     <td>{acao.titulo}</td>
+                    <td>{acao.oferta_rotulo}</td>
                     <td>{acao.responsavel || 'Não informado'}</td>
                     <td>
                       {acao.prazo

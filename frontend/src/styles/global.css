@@ -406,7 +406,7 @@ body {
 
 .acoes-filtros {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: 2fr 1.5fr 1fr;
   gap: 16px;
   background: white;
   padding: 20px;
@@ -615,4 +615,190 @@ body {
   .acoes-form-botoes button {
     width: 100%;
   }
+}
+
+
+/* ========================================
+   PAINEL - DADOS REAIS DA API (painel.php)
+======================================== */
+
+.alerta-aviso {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  padding: 10px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  margin-bottom: 14px;
+}
+
+.painel-carregando {
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.filtros-painel > .filtros-grupo {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.filtros-grupo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.badge-origem {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.filtros-painel > .badge-oficial,
+.badge-oficial {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.filtros-painel > .badge-simulado,
+.badge-simulado {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.painel-detalhes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.barra-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 14px 0;
+}
+
+.barra-rotulo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  color: #344054;
+}
+
+.barra-trilho {
+  height: 12px;
+  background: #eef2f7;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.barra-preenchida {
+  height: 100%;
+  border-radius: 6px;
+}
+
+.barra-fg {
+  background: #2563eb;
+}
+
+.barra-ce {
+  background: #0f766e;
+}
+
+.sintese-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sintese-lista h3 {
+  font-size: 0.85rem;
+  color: #667085;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.painel-conteudo.sintese-lista p {
+  color: #344054;
+  font-size: 0.92rem;
+}
+
+.aviso-origem {
+  font-size: 0.8rem;
+  color: #92400e;
+}
+
+.aviso-origem a {
+  color: #1d4ed8;
+}
+
+.resumo-lista {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.resumo-lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.92rem;
+  color: #344054;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 6px;
+}
+
+@media (max-width: 900px) {
+  .painel-detalhes {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Rodapé */
+
+.rodape {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid #ddd;
+  color: #667085;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* Formulário de ações - anexo */
+
+.anexo-atual {
+  font-size: 0.9rem;
+  color: #344054;
+}
+
+.anexo-atual a {
+  color: #1d4ed8;
+}
+
+.campo-dica {
+  font-size: 0.8rem;
+  color: #667085;
+}
+
+.campo .campo-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: normal;
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+
+.acao-form .campo .campo-checkbox input {
+  width: auto;
+  padding: 0;
 }
